@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang xml:lang>
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Factory runbook</title>
+  <style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+
+ul.task-list[class]{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+font-size: inherit;
+width: 0.8em;
+margin: 0 0.8em 0.2em -1.6em;
+vertical-align: middle;
+}
+.display.math{display: block; text-align: center; margin: 0.5rem auto;}
+</style>
+  <style type="text/css">
+:root { --ink:#15181D; --paper:#F3F0E8; --card:#FBFAF6; --line:#DDD7CA; --muted:#4A4F57; --accent:#B8460E; --code:#1E232B; }
+html { background: var(--paper); color: var(--ink); }
+body { font: 17px/1.6 Inter, -apple-system, system-ui, sans-serif; margin: 0 auto; max-width: 1180px; padding: 48px 32px 96px 330px; box-sizing: border-box; }
+header#title-block-header { border-bottom: 3px solid var(--accent); padding-bottom: 12px; }
+h1.title { font: 700 44px/1.1 "Space Grotesk", system-ui, sans-serif; margin: 0; }
+nav#TOC { position: fixed; top: 48px; left: max(24px, calc(50vw - 566px)); width: 260px; font-size: 14px; bottom: 24px; overflow: auto; }
+nav#TOC ul { list-style: none; padding-left: 0; margin: 0; }
+nav#TOC ul ul { padding-left: 14px; }
+nav#TOC a { color: var(--muted); text-decoration: none; display: block; padding: 3px 0; }
+nav#TOC a:hover { color: var(--accent); }
+main { min-width: 0; }
+h2 { font: 700 28px/1.2 "Space Grotesk", system-ui, sans-serif; margin: 48px 0 12px; padding-top: 8px; border-top: 1px solid var(--line); }
+h2:first-child { margin-top: 0; border-top: 0; }
+a { color: var(--accent); }
+code { font: 14px "JetBrains Mono", ui-monospace, monospace; background: #E9E4D8; padding: 1px 5px; border-radius: 4px; }
+pre { background: var(--code); color: #E8E3D8; padding: 16px; border-radius: 10px; overflow-x: auto; }
+pre code { background: none; color: inherit; padding: 0; }
+table { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 15px; background: var(--card); border: 1px solid var(--line); }
+th { text-align: left; color: var(--accent); background: #F1ECE0; }
+th, td { padding: 8px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+strong { color: var(--ink); }
+@media (max-width: 860px) { body { padding-left: 32px; } nav#TOC { position: static; width: auto; margin-bottom: 24px; } }
+@media print { body { padding-left: 32px; } nav#TOC { display: none; } h2 { break-after: avoid; } table, pre { break-inside: avoid; } }
+col { width: auto !important; } 
+</style>
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">Factory runbook</h1>
+</header>
+<nav id="TOC" role="doc-toc">
+<ul>
+<li><a href="#the-lifecycle" id="toc-the-lifecycle">The
+lifecycle</a></li>
+<li><a href="#one-queue-many-runners" id="toc-one-queue-many-runners">One queue, many runners</a></li>
+<li><a href="#one-time-setup-about-12-hours" id="toc-one-time-setup-about-12-hours">One-time setup (about 1–2
+hours)</a></li>
+<li><a href="#your-day-prompts-to-paste-into-t3-code" id="toc-your-day-prompts-to-paste-into-t3-code">Your day (prompts to
+paste into T3 Code)</a></li>
+<li><a href="#triggers-on-your-own-machine-documented-not-set-up" id="toc-triggers-on-your-own-machine-documented-not-set-up">Triggers on
+your own machine (documented, not set up)</a></li>
+<li><a href="#your-home-machine-as-the-cloud" id="toc-your-home-machine-as-the-cloud">Your home machine as the
+cloud</a></li>
+<li><a href="#the-same-flow-in-the-cloud-documented-not-set-up" id="toc-the-same-flow-in-the-cloud-documented-not-set-up">The same flow
+in the cloud (documented, not set up)</a></li>
+<li><a href="#security-prompt-injection-and-the-sandbox" id="toc-security-prompt-injection-and-the-sandbox">Security: prompt
+injection and the sandbox</a></li>
+<li><a href="#bot-identity-for-a-team" id="toc-bot-identity-for-a-team">Bot identity (for a team)</a></li>
+</ul>
+</nav>
+<p>How to run this factory day to day. Humans decide; agents do the work
+in between. Every agent in this repo runs on your machine. CI only runs
+lint and tests. The cloud section describes the same flow on Anthropic’s
+cloud. It is documented here, not set up.</p>
+<h2 id="the-lifecycle">The lifecycle</h2>
+<table>
+<colgroup>
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+</colgroup>
+<thead>
+<tr>
+<th>#</th>
+<th>Stage</th>
+<th>Who / where</th>
+<th>Gate</th>
+<th>Trust</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>GitHub issue (Jira works the same through the Atlassian MCP
+server)</td>
+<td>Anyone</td>
+<td>—</td>
+<td>untrusted</td>
+</tr>
+<tr>
+<td>1</td>
+<td>Triage: the <code>triager</code> subagent proposes a comment</td>
+<td>Read-only session</td>
+<td><strong>You decide</strong> and post</td>
+<td>untrusted</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Spec + failing tests: the <code>spec-writer</code> subagent</td>
+<td>Local</td>
+<td><strong>You approve</strong>, commit on
+<code>factory/issue-N</code>, add <code>factory:ready</code></td>
+<td><strong>trusted from here</strong></td>
+</tr>
+<tr>
+<td>3</td>
+<td>Claim: <code>make claim ISSUE=N</code> (or <code>factory.sh</code>
+does it)</td>
+<td>Any runner</td>
+<td>Earliest live claim wins</td>
+<td></td>
+</tr>
+<tr>
+<td>4</td>
+<td>Plan, then build: <code>./factory.sh specs/issue-N.md</code></td>
+<td>Worktree + Seatbelt, or <code>VM=1</code> micro-VM</td>
+<td>Guard hook, turn limit, tests locked</td>
+<td></td>
+</tr>
+<tr>
+<td>5</td>
+<td>Prove: <code>make prove WT=../wt-issue-N</code></td>
+<td>Host</td>
+<td>Red before, green after, tests untouched, lint</td>
+<td></td>
+</tr>
+<tr>
+<td>6</td>
+<td>Review: Grok 4.7 (spec), fresh Claude (integrity)</td>
+<td>Read-only sessions</td>
+<td>Both pass</td>
+<td></td>
+</tr>
+<tr>
+<td>7</td>
+<td>Ship: <code>make ship WT=../wt-issue-N</code></td>
+<td>Host pushes</td>
+<td>Opens the PR with PROOF.md, releases the claim</td>
+<td></td>
+</tr>
+<tr>
+<td>8</td>
+<td>Route (from PROOF.md)</td>
+<td>GitHub</td>
+<td><strong>You merge.</strong> Tier 0–1: skim the proof · 2: proof +
+summary · 3: every line + a second approver</td>
+<td></td>
+</tr>
+<tr>
+<td>9</td>
+<td>Audit and iterate</td>
+<td>Weekly</td>
+<td>Escaped bugs become eval cases and rules</td>
+<td></td>
+</tr>
+<tr>
+<td>↺</td>
+<td>Blocked at any stage: <code>QUESTIONS.md</code> → issue comment,
+<code>factory:needs-human</code>, claim released</td>
+<td></td>
+<td>You answer, re-add <code>factory:ready</code>, any runner
+resumes</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<h2 id="one-queue-many-runners">One queue, many runners</h2>
+<p>Local terminals, T3 threads and cloud sessions all pull from GitHub
+issues using the same rules (<code>.factory/claim.sh</code>):</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Label</th>
+<th>Meaning</th>
+<th>Who sets it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>needs-triage</code></td>
+<td>New request</td>
+<td>Issue form</td>
+</tr>
+<tr>
+<td><code>factory:ready</code></td>
+<td>Spec and tests approved: any runner may claim</td>
+<td><strong>Human</strong></td>
+</tr>
+<tr>
+<td><code>factory:claimed</code></td>
+<td>A runner holds a lease (see the <code>factory-claim</code>
+comment)</td>
+<td><code>claim.sh claim</code></td>
+</tr>
+<tr>
+<td><code>factory:needs-human</code></td>
+<td>The line stopped with a question, or a lease expired</td>
+<td><code>claim.sh release</code> / <code>reap</code></td>
+</tr>
+<tr>
+<td><code>factory:proved</code></td>
+<td>PR open with PROOF.md</td>
+<td><code>make ship</code></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Claim:</strong> post
+<code>factory-claim holder=&lt;who&gt; lease=&lt;epoch&gt;</code>, wait,
+re-read. The earliest live claim wins and the loser deletes its comment.
+(<code>HOLDER=cloud:run-1 make claim ISSUE=2</code> acts as a second
+runner.)</li>
+<li><strong>Renew:</strong> <code>claim.sh renew N</code> on every push.
+Default lease: 2 hours.</li>
+<li><strong>Release:</strong>
+<code>make release ISSUE=N STATE=ready|needs-human|proved NOTE=&quot;...&quot;</code>.</li>
+<li><strong>Reap:</strong> <code>make reap</code> turns claims with
+expired leases into <code>factory:needs-human</code>. Labels are for
+people: the lease in the comment decides.</li>
+<li>Limit: this is good for a handful of runners. Past about 10, use a
+real queue.</li>
+</ul>
+<h2 id="one-time-setup-about-12-hours">One-time setup (about 1–2
+hours)</h2>
+<ol type="1">
+<li><strong>GitHub repo</strong>
+<ul>
+<li>Protect <code>main</code>: PRs only, required checks
+<code>lint-and-test</code>, 1 approval, no force push, no
+deletions.</li>
+<li>Turn on secret scanning with push protection. Set the Actions
+<code>GITHUB_TOKEN</code> to read-only.</li>
+<li><code>CODEOWNERS</code>: <code>.github/</code>,
+<code>.factory/</code>, <code>.claude/</code>, <code>migrations/</code>
+and anything under <code>auth</code> → a named human.</li>
+<li>Labels: the five above (already created in this repo).</li>
+</ul></li>
+<li><strong>Agent identity</strong> (this demo uses your account; for a
+team, see “Bot identity” below).</li>
+<li><strong>Harness:</strong> <code>AGENTS.md</code>,
+<code>CLAUDE.md</code>, <code>.claude/settings.json</code> (deny rules +
+hooks), <code>.factory/sandbox.json</code>. Run <code>claude</code> here
+once interactively and accept the trust prompt.</li>
+<li><strong>Sandbox check:</strong> <code>make guard-test</code>; then
+in Claude Code run <code>/sandbox</code> and confirm
+<code>curl https://example.com</code> is blocked.</li>
+<li><strong>Micro-VM (Apple <code>container</code>, macOS 26+, Apple
+silicon):</strong> install the signed <code>.pkg</code> from
+https://github.com/apple/container/releases, then
+<code>container system start</code>, <code>make vm-image</code>,
+<code>claude setup-token</code> and
+<code>export CLAUDE_CODE_OAUTH_TOKEN=...</code>. Then:
+<code>VM=1 ./factory.sh specs/002-request-id.md</code>. Use
+<code>container run -v &lt;worktree&gt;:/work</code>, never
+<code>container machine</code>, which mounts your whole home folder
+read-write.</li>
+<li><strong>Second-model reviewer:</strong> <code>grok login</code>
+once. Check with <code>grok -p &quot;say ok&quot; -m grok-4.7</code>. Without it,
+<code>prove</code> falls back to a fresh Claude session and says so in
+PROOF.md.</li>
+<li><strong>T3 Code:</strong> add this repo as a project. Save the
+prompts below as snippets.</li>
+</ol>
+<h2 id="your-day-prompts-to-paste-into-t3-code">Your day (prompts to
+paste into T3 Code)</h2>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>When</th>
+<th>Prompt / action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>08:45</td>
+<td><em>“Run <code>make reap</code> and <code>make queue</code>. For
+each <code>needs-triage</code> issue, run the triager subagent and show
+me its proposed comment. Don’t post or relabel anything. Then list open
+factory PRs with the Route line from their PROOF.md.”</em></td>
+</tr>
+<tr>
+<td>09:00</td>
+<td><em>“Start one thread per open factory PR. In each: check out the PR
+branch in a worktree, run <code>make prove WT=&lt;worktree&gt;</code>,
+and post a 5-line summary with the route, reviewer findings and anything
+a human must read.”</em></td>
+</tr>
+<tr>
+<td>09:20</td>
+<td>Merge tier 0–1 PRs with green proof after a skim. For tier 2–3, read
+the diff where the summary points.</td>
+</tr>
+<tr>
+<td>09:40</td>
+<td>Post the triage comments you agree with. For each issue an agent can
+build: <em>“Use the spec-writer subagent for issue N.”</em> Review,
+commit on <code>factory/issue-N</code>, add
+<code>factory:ready</code>.</td>
+</tr>
+<tr>
+<td>10:00</td>
+<td><em>“Run
+<code>./factory.sh specs/issue-N.md specs/issue-M.md</code>”</em> (add
+<code>VM=1</code> for the micro-VM). At most 2–3 at once.</td>
+</tr>
+<tr>
+<td>Day</td>
+<td>Answer <code>factory:needs-human</code> comments, then re-add
+<code>factory:ready</code>. <code>/clear</code> between tasks;
+<code>/compact</code> when a task runs long.</td>
+</tr>
+<tr>
+<td>17:30</td>
+<td>Workers write HANDOFF.md and release their claims. Leave only tier
+0–1 work for overnight runners.</td>
+</tr>
+<tr>
+<td>Weekly</td>
+<td>Spot-check one in five merged tier 0–1 PRs. Add every escaped bug to
+<code>.factory/eval_reviewer.py</code>. Run
+<code>make eval-reviewer</code> and <code>make stats</code>.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="triggers-on-your-own-machine-documented-not-set-up">Triggers on
+your own machine (documented, not set up)</h2>
+<p>A schedule isn’t the only trigger. T3 Code’s scheduled tasks take
+four kinds of trigger: <strong>interval</strong>, <strong>fixed
+time</strong>, <strong>once</strong> and <strong>webhook</strong>. Each
+run starts a T3 thread on this machine, with no chat turn open.</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Trigger</th>
+<th>Use it for</th>
+<th>How</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Fixed time</strong></td>
+<td>The morning digest</td>
+<td>Weekdays 08:45: the 08:45 prompt from “Your day”</td>
+</tr>
+<tr>
+<td><strong>Webhook</strong></td>
+<td>On demand: you label an issue (from GitHub mobile too) and the line
+starts</td>
+<td>GitHub repo webhook → the task’s T3 webhook URL (needs T3
+Connect)</td>
+</tr>
+<tr>
+<td><strong>Interval</strong></td>
+<td>The fallback when webhooks aren’t set up: poll the queue</td>
+<td>Every 10 min: <em>“If <code>make queue</code> shows a
+<code>factory:ready</code> issue, claim one and build it.”</em></td>
+</tr>
+<tr>
+<td><strong>Once</strong></td>
+<td>A one-off overnight run</td>
+<td><code>runAt</code> 23:00</td>
+</tr>
+<tr>
+<td><strong>You</strong></td>
+<td>Anything else</td>
+<td>T3 Code over Tailscale from your phone or laptop</td>
+</tr>
+</tbody>
+</table>
+<p><strong>The webhook, done safely:</strong></p>
+<ul>
+<li><strong>GitHub side:</strong> repo Settings → Webhooks, set the
+content type to JSON and set a secret. Send only the events you need:
+<em>Issues</em> (for <code>factory:ready</code>) and <em>Pull
+requests</em> (for review threads).</li>
+<li><strong>T3 side:</strong>
+<ul>
+<li>Signature header <code>x-hub-signature-256</code>, hex, prefix
+<code>sha256=</code>. Without a signature, the URL alone is the
+secret.</li>
+<li>Filters <code>headers.x-github-event equals issues</code>,
+<code>body.action equals labeled</code>,
+<code>body.label.name equals factory:ready</code>.</li>
+<li>Dedupe on <code>{{headers.x-github-delivery}}</code>.</li>
+<li>Set <code>maxDeliveryAgeMinutes</code> so stale requests held while
+the Mac was offline are skipped instead of firing all at once.</li>
+</ul></li>
+<li><strong>The prompt reads only the issue number</strong>
+(<code>body.issue.number</code>), then runs <code>make claim</code> and
+<code>./factory.sh</code>. Webhook payloads carry the issue title and
+body, which are untrusted text. Never paste them into the prompt.</li>
+<li><strong>Avoid:</strong>
+<ul>
+<li>Opening a port or using Tailscale Funnel for this. The T3 URL
+already gets the request to your machine.</li>
+<li>A self-hosted GitHub Actions runner that runs agents. That’s “agents
+in CI” again, where the 2026 injection incidents happened.</li>
+</ul></li>
+</ul>
+<h2 id="your-home-machine-as-the-cloud">Your home machine as the
+cloud</h2>
+<p>Yes: with T3 Code reachable over Tailscale, the home Mac can do
+everything the cloud section below does: on demand, morning and
+overnight. It uses the same queue (<code>claim.sh</code>), so home and
+cloud runners never take the same issue.</p>
+<p><strong>What it saves, and what it doesn’t</strong></p>
+<ul>
+<li>It saves renting a VM. It doesn’t save model usage: Claude Code’s
+cloud scheduled tasks also draw from your subscription (plus hourly run
+caps), and a home run spends the same 5-hour window and weekly cap. That
+window is shared with your own daytime work, so start heavy runs at
+night, when the window resets before morning.</li>
+<li>Grok reviews spend your Grok plan either way.</li>
+</ul>
+<p><strong>What you take on</strong></p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Risk</th>
+<th>Mitigation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The Mac sleeps or reboots for an update</td>
+<td>Stay on power. <code>caffeinate -s</code> while the line runs, or
+System Settings → Battery → Options → prevent sleep on power adapter.
+<code>make reap</code> releases claims a reboot interrupted.</td>
+</tr>
+<tr>
+<td>It holds <em>your</em> credentials (SSH keys, gh token, browser
+sessions)</td>
+<td>This is why the micro-VM matters more at home than in the cloud. Run
+unattended workers with <code>VM=1</code> only.</td>
+</tr>
+<tr>
+<td>Someone else triggers runs</td>
+<td>Keep T3 on the tailnet only. Sign webhooks. Treat the webhook URL as
+a secret.</td>
+</tr>
+<tr>
+<td>Capacity</td>
+<td>An M3 Pro with 36 GB handles 2–3 workers plus their VMs. That
+matches the WIP cap anyway.</td>
+</tr>
+<tr>
+<td>A power or network outage</td>
+<td>Webhooks are held and replayed up to your max age. The digest shows
+what didn’t run.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>When the cloud still wins:</strong> the Mac is off or
+travelling with you; a team needs a shared runner; you want work
+isolated from your personal machine; or you need more parallel runs than
+the Mac can handle. Hybrid works: home first, cloud as overflow, same
+queue.</p>
+<h2 id="the-same-flow-in-the-cloud-documented-not-set-up">The same flow
+in the cloud (documented, not set up)</h2>
+<p>Cloud scheduled tasks (formerly “routines”, research preview) run
+full Claude Code sessions on Anthropic’s machines with the laptop
+closed. They can be triggered by a <strong>schedule</strong>, an
+<strong>API call</strong> or a <strong>GitHub event</strong>, including
+an issue being labelled.</p>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>Mode</th>
+<th>Trigger</th>
+<th>What runs on its own</th>
+<th>Where it waits for you</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>On demand</td>
+<td>You add <code>factory:ready</code> (GitHub event trigger), or start
+a session from T3 / claude.ai/code</td>
+<td>Claim, build, prove, review, PR</td>
+<td>The PR route; <code>factory:needs-human</code> when blocked</td>
+</tr>
+<tr>
+<td>Morning</td>
+<td>Weekdays 07:30</td>
+<td>Reap, triage comments, build at most N ready issues, post a
+digest</td>
+<td>09:00 digest</td>
+</tr>
+<tr>
+<td>No intervention</td>
+<td>Same</td>
+<td>Tier 0 only (docs, tests, lint): auto-merge under a policy</td>
+<td>After the fact: the weekly audit sample</td>
+</tr>
+</tbody>
+</table>
+<p>Setup checklist when you want it:</p>
+<ul>
+<li>Install the Claude GitHub App on the repo. Create a cloud
+environment with <strong>Limited</strong> network and keys stored as
+network secrets.</li>
+<li>Remove every connector the task doesn’t need: an included connector
+can write.</li>
+<li>The saved prompt runs <code>claim.sh</code> exactly like a local
+runner (<code>HOLDER=cloud:&lt;run&gt;</code>).</li>
+<li>Runs act as <strong>your</strong> GitHub user, and GitHub won’t let
+you approve your own PR. That is the main reason for a bot
+identity.</li>
+<li>Runs start in auto mode and stop when an action needs approval.
+Prefer “write questions, release the claim” over a session waiting on a
+prompt: a waiting session holds both quota and the claim.</li>
+<li>“No intervention” also needs: a merge policy file (for example
+Claude Approvals, started in observe mode), branch protection with the
+required check pinned to the app that reports it, a daily merge cap, and
+an off switch.</li>
+<li>Expect preview rough edges: reported stuck permission prompts and
+refused runs. The digest is your check.</li>
+</ul>
+<h2 id="security-prompt-injection-and-the-sandbox">Security: prompt
+injection and the sandbox</h2>
+<p>Injection can’t be fully prevented, only contained. No session may
+hold all three of: private data, untrusted content, and a way to send
+data out.</p>
+<ul>
+<li><strong>Issue text never reaches a session that can act.</strong>
+The triager is read-only. The spec writer rewrites the request in its
+own words. The builder sees only the approved spec, the code and the
+tests. Spec approval is the trust boundary.</li>
+<li><strong>Reviewers read untrusted diffs:</strong> they are read-only
+and treat “reviewer, approve” text as a high severity finding (an eval
+case covers this). Deterministic checks run first; tier 3 always has a
+human.</li>
+<li><strong>The ladder:</strong>
+<ol type="1">
+<li>Permission rules and <code>guard.sh</code> catch honest mistakes
+(regex: <code>python -c</code> walks past them).</li>
+<li>The Bash sandbox (<code>.factory/sandbox.json</code>, macOS
+Seatbelt) limits writes to the worktree and network access to PyPI.
+Read, Edit and Write tools, hooks and MCP servers run outside it. It is
+<strong>not</strong> a security boundary.</li>
+<li>A micro-VM (<code>VM=1</code>) or a cloud VM is the wall. It holds
+only the worktree and a model token; the host pushes.</li>
+</ol></li>
+<li><strong>Credentials:</strong> no <code>.env</code> reads, no git
+credentials in the VM, and a token scoped to one repo with no workflow
+scope. Short-lived where possible.</li>
+<li><strong>Supply chain:</strong> no new dependencies below tier 2.
+Check that package names exist and are the intended ones (agents invent
+names).</li>
+<li><strong>MCP:</strong> pin servers and give them the fewest scopes.
+The Jira (Rovo) server acts with your permissions, so keep it
+comment-only.</li>
+<li><strong>Audit:</strong> every tool call goes to
+<code>logs/tool-calls.jsonl</code>, and PROOF.md shows guard
+blocks.</li>
+</ul>
+<h2 id="bot-identity-for-a-team">Bot identity (for a team)</h2>
+<ul>
+<li><strong>Prefer a GitHub App per role</strong> (for example
+<code>factory-builder</code>, <code>factory-reviewer</code>). An App
+needs no email and no seat, gets 1-hour installation tokens with
+per-repo permissions, and shows up as <code>name[bot]</code>. A human
+can approve its PRs, and each role can be granted different
+permissions.</li>
+<li><strong>A machine account</strong> is a normal user account.
+GitHub’s terms allow one free machine account per person, created by a
+human with a valid email who is responsible for it. Use one only when an
+App can’t do the job (for example, SSH push from tools that don’t
+support App tokens).</li>
+<li><strong>Email for a machine account:</strong> use a team-owned group
+address or alias that receives mail (verification, security alerts, 2FA
+recovery). Don’t use a personal mailbox: it disappears when that person
+leaves. You don’t need one email per bot, because Apps need none.</li>
+</ul>
+</body>
+</html>

@@ -40,6 +40,7 @@ Local terminals, T3 threads and cloud sessions all pull from GitHub issues using
 - Limit: this is good for a handful of runners. Past about 10, use a real queue.
 
 ## One-time setup (about 1–2 hours)
+
 1. **GitHub repo**
    - Protect `main`: PRs only, required checks `lint-and-test`, 1 approval, no force push, no deletions.
    - Turn on secret scanning with push protection. Set the Actions `GITHUB_TOKEN` to read-only.
@@ -59,6 +60,7 @@ Local terminals, T3 threads and cloud sessions all pull from GitHub issues using
 7. **T3 Code:** add this repo as a project. Save the prompts below as snippets.
 
 ## Your day (prompts to paste into T3 Code)
+
 | When | Prompt / action |
 |---|---|
 | 08:45 | *"Run `make reap` and `make queue`. For each `needs-triage` issue, run the triager subagent and show me its proposed comment. Don't post or relabel anything. Then list open factory PRs with the Route line from their PROOF.md."* |
@@ -69,6 +71,59 @@ Local terminals, T3 threads and cloud sessions all pull from GitHub issues using
 | Day | Answer `factory:needs-human` comments, then re-add `factory:ready`. `/clear` between tasks; `/compact` when a task runs long. |
 | 17:30 | Workers write HANDOFF.md and release their claims. Leave only tier 0–1 work for overnight runners. |
 | Weekly | Spot-check one in five merged tier 0–1 PRs. Add every escaped bug to `.factory/eval_reviewer.py`. Run `make eval-reviewer` and `make stats`. |
+
+## Triggers on your own machine (documented, not set up)
+A schedule isn't the only trigger. T3 Code's scheduled tasks take four kinds of trigger: **interval**, **fixed time**,
+**once** and **webhook**. Each run starts a T3 thread on this machine, with no chat turn open.
+
+| Trigger | Use it for | How |
+|---|---|---|
+| **Fixed time** | The morning digest | Weekdays 08:45: the 08:45 prompt from "Your day" |
+| **Webhook** | On demand: you label an issue (from GitHub mobile too) and the line starts | GitHub repo webhook → the task's T3 webhook URL (needs T3 Connect) |
+| **Interval** | The fallback when webhooks aren't set up: poll the queue | Every 10 min: *"If `make queue` shows a `factory:ready` issue, claim one and build it."* |
+| **Once** | A one-off overnight run | `runAt` 23:00 |
+| **You** | Anything else | T3 Code over Tailscale from your phone or laptop |
+
+**The webhook, done safely:**
+
+- **GitHub side:** repo Settings → Webhooks, set the content type to JSON and set a secret. Send only the events you need: *Issues*
+  (for `factory:ready`) and *Pull requests* (for review threads).
+- **T3 side:**
+  - Signature header `x-hub-signature-256`, hex, prefix `sha256=`. Without a signature, the URL alone is the secret.
+  - Filters `headers.x-github-event equals issues`, `body.action equals labeled`, `body.label.name equals factory:ready`.
+  - Dedupe on `{{headers.x-github-delivery}}`.
+  - Set `maxDeliveryAgeMinutes` so stale requests held while the Mac was offline are skipped instead of firing all at once.
+- **The prompt reads only the issue number** (`body.issue.number`), then runs `make claim` and `./factory.sh`. Webhook
+  payloads carry the issue title and body, which are untrusted text. Never paste them into the prompt.
+- **Avoid:**
+  - Opening a port or using Tailscale Funnel for this. The T3 URL already gets the request to your machine.
+  - A self-hosted GitHub Actions runner that runs agents. That's "agents in CI" again, where the 2026 injection incidents
+    happened.
+
+## Your home machine as the cloud
+Yes: with T3 Code reachable over Tailscale, the home Mac can do everything the cloud section below does: on demand,
+morning and overnight. It uses the same queue (`claim.sh`), so home and cloud runners never take the same issue.
+
+**What it saves, and what it doesn't**
+
+- It saves renting a VM. It doesn't save model usage: Claude Code's cloud scheduled tasks also draw from your
+  subscription (plus hourly run caps), and a home run spends the same 5-hour window and weekly cap. That window is shared
+  with your own daytime work, so start heavy runs at night, when the window resets before morning.
+- Grok reviews spend your Grok plan either way.
+
+**What you take on**
+
+| Risk | Mitigation |
+|---|---|
+| The Mac sleeps or reboots for an update | Stay on power. `caffeinate -s` while the line runs, or System Settings → Battery → Options → prevent sleep on power adapter. `make reap` releases claims a reboot interrupted. |
+| It holds *your* credentials (SSH keys, gh token, browser sessions) | This is why the micro-VM matters more at home than in the cloud. Run unattended workers with `VM=1` only. |
+| Someone else triggers runs | Keep T3 on the tailnet only. Sign webhooks. Treat the webhook URL as a secret. |
+| Capacity | An M3 Pro with 36 GB handles 2–3 workers plus their VMs. That matches the WIP cap anyway. |
+| A power or network outage | Webhooks are held and replayed up to your max age. The digest shows what didn't run. |
+
+**When the cloud still wins:** the Mac is off or travelling with you; a team needs a shared runner; you want work
+isolated from your personal machine; or you need more parallel runs than the Mac can handle. Hybrid works: home first,
+cloud as overflow, same queue.
 
 ## The same flow in the cloud (documented, not set up)
 Cloud scheduled tasks (formerly "routines", research preview) run full Claude Code sessions on Anthropic's machines
@@ -82,6 +137,7 @@ an issue being labelled.
 | No intervention | Same | Tier 0 only (docs, tests, lint): auto-merge under a policy | After the fact: the weekly audit sample |
 
 Setup checklist when you want it:
+
 - Install the Claude GitHub App on the repo. Create a cloud environment with **Limited** network and keys stored as network secrets.
 - Remove every connector the task doesn't need: an included connector can write.
 - The saved prompt runs `claim.sh` exactly like a local runner (`HOLDER=cloud:<run>`).
@@ -114,6 +170,7 @@ and a way to send data out.
 - **Audit:** every tool call goes to `logs/tool-calls.jsonl`, and PROOF.md shows guard blocks.
 
 ## Bot identity (for a team)
+
 - **Prefer a GitHub App per role** (for example `factory-builder`, `factory-reviewer`). An App needs no email and no
   seat, gets 1-hour installation tokens with per-repo permissions, and shows up as `name[bot]`. A human can approve
   its PRs, and each role can be granted different permissions.

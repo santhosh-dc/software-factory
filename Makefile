@@ -1,4 +1,4 @@
-.PHONY: test lint run stats guard-test demo-guard clean-worktrees spec-from-issue prove eval-reviewer ship claim release reap queue vm-image
+.PHONY: test lint run stats guard-test demo-guard clean-worktrees spec-from-issue prove eval-reviewer ship claim release reap queue vm-image runbook
 
 test:
 	uv run pytest -q
@@ -54,6 +54,11 @@ queue:
 # Worker image for Apple `container` micro-VMs (macOS 26+, Apple silicon). Then: VM=1 ./factory.sh specs/issue-2.md
 vm-image:
 	container build -t factory-worker -f .factory/vm/Containerfile .factory/vm
+
+# docs/runbook.md -> docs/runbook.html (one self-contained page, opens in T3 Code's browser)
+runbook:
+	tail -n +2 docs/runbook.md | pandoc -f markdown -s --toc --toc-depth=2 --embed-resources -c docs/runbook.css \
+	  --metadata title="Factory runbook" -o docs/runbook.html
 
 # Remove the ../wt-* worktrees factory.sh created (branches are kept).
 clean-worktrees:

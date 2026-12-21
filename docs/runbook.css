@@ -1,0 +1,25 @@
+/* Runbook page: same palette as the deck. Built by `make runbook`. */
+:root { --ink:#15181D; --paper:#F3F0E8; --card:#FBFAF6; --line:#DDD7CA; --muted:#4A4F57; --accent:#B8460E; --code:#1E232B; }
+html { background: var(--paper); color: var(--ink); }
+body { font: 17px/1.6 Inter, -apple-system, system-ui, sans-serif; margin: 0 auto; max-width: 1180px; padding: 48px 32px 96px 330px; box-sizing: border-box; }
+header#title-block-header { border-bottom: 3px solid var(--accent); padding-bottom: 12px; }
+h1.title { font: 700 44px/1.1 "Space Grotesk", system-ui, sans-serif; margin: 0; }
+nav#TOC { position: fixed; top: 48px; left: max(24px, calc(50vw - 566px)); width: 260px; font-size: 14px; bottom: 24px; overflow: auto; }
+nav#TOC ul { list-style: none; padding-left: 0; margin: 0; }
+nav#TOC ul ul { padding-left: 14px; }
+nav#TOC a { color: var(--muted); text-decoration: none; display: block; padding: 3px 0; }
+nav#TOC a:hover { color: var(--accent); }
+main { min-width: 0; }
+h2 { font: 700 28px/1.2 "Space Grotesk", system-ui, sans-serif; margin: 48px 0 12px; padding-top: 8px; border-top: 1px solid var(--line); }
+h2:first-child { margin-top: 0; border-top: 0; }
+a { color: var(--accent); }
+code { font: 14px "JetBrains Mono", ui-monospace, monospace; background: #E9E4D8; padding: 1px 5px; border-radius: 4px; }
+pre { background: var(--code); color: #E8E3D8; padding: 16px; border-radius: 10px; overflow-x: auto; }
+pre code { background: none; color: inherit; padding: 0; }
+table { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 15px; background: var(--card); border: 1px solid var(--line); }
+th { text-align: left; color: var(--accent); background: #F1ECE0; }
+th, td { padding: 8px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+strong { color: var(--ink); }
+@media (max-width: 860px) { body { padding-left: 32px; } nav#TOC { position: static; width: auto; margin-bottom: 24px; } }
+@media print { body { padding-left: 32px; } nav#TOC { display: none; } h2 { break-after: avoid; } table, pre { break-inside: avoid; } }
+col { width: auto !important; }  /* pandoc forces equal widths; let content decide */

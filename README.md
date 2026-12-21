@@ -7,7 +7,7 @@ work in between, behind guardrails, gates and logs. Every PR carries its own pro
 
 - **Slides:** [`docs/software-factory-deck.html`](docs/software-factory-deck.html). ← → to move, N for speaker notes,
   F for full screen, Ctrl/Cmd+P for a PDF.
-- **Runbook** (setup, daily prompts, cloud flows, security, bot identity): [`docs/runbook.md`](docs/runbook.md)
+- **Runbook** (setup, daily prompts, local triggers, home machine vs cloud, security, bot identity): [`docs/runbook.html`](docs/runbook.html), source [`docs/runbook.md`](docs/runbook.md), rebuild with `make runbook`
 - **Demo app:** a tiny URL-shortener API (FastAPI), small enough that a feature fits in a live demo.
 
 ## What is in the repo
