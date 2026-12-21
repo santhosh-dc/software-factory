@@ -1,4 +1,4 @@
-.PHONY: test lint run stats guard-test demo-guard clean-worktrees spec-from-issue review
+.PHONY: test lint run stats guard-test demo-guard clean-worktrees spec-from-issue prove eval-reviewer ship claim release reap queue vm-image
 
 test:
 	uv run pytest -q
@@ -25,12 +25,35 @@ spec-from-issue:
 	gh issue view $(ISSUE) --json number,title,body -q '"# issue-\(.number) · \(.title)\n\n\(.body)"' > specs/issue-$(ISSUE).md
 	@echo "wrote specs/issue-$(ISSUE).md: edit it to match specs/TEMPLATE.md, then write and approve its tests"
 
-# Gate 4, locally: a fresh Claude Code session reviews a branch against main. It never wrote the code.
-review:
-	@test -n "$(BRANCH)" || (echo "usage: make review BRANCH=factory/002-request-id" && exit 1)
-	git diff main...$(BRANCH) | claude -p "You are a strict reviewer. stdin is the diff of $(BRANCH) against main; specs are in specs/. \
-	Review the tests first: do they cover every acceptance item, and were any weakened? Then the code: bugs, security, \
-	anything out of scope. Answer in at most 10 short bullet points." --max-turns 8 --allowedTools "Read" "Grep" "Glob"
+# Proof-carrying PR: red->green, tests untouched, lint, two independent reviewer sessions, risk route -> PROOF.md
+# REVIEW=0 skips the reviewer sessions (fast, free).
+prove:
+	@test -n "$(WT)" || (echo "usage: make prove WT=../wt-002-request-id [REVIEW=0]" && exit 1)
+	uv run python .factory/prove.py $(WT) $(if $(filter 0,$(REVIEW)),--no-review,)
+
+# Eval proof for the reviewer: seed bugs the tests miss, check the reviewer catches them.
+eval-reviewer:
+	uv run python .factory/eval_reviewer.py
+
+# Prove, commit, push, open the PR (PROOF.md is the body), release the claim. Never merges.
+ship:
+	@test -n "$(WT)" || (echo "usage: make ship WT=../wt-issue-2" && exit 1)
+	./.factory/ship.sh $(WT)
+
+# The shared work queue (GitHub issues). HOLDER=cloud:run-1 make claim ISSUE=2 to act as another runner.
+claim:
+	./.factory/claim.sh claim $(ISSUE)
+release:
+	./.factory/claim.sh release $(ISSUE) $(STATE) "$(NOTE)"
+reap:
+	./.factory/claim.sh reap
+queue:
+	@for l in needs-triage factory:ready factory:claimed factory:needs-human factory:proved; do \
+	  echo "$$l:"; gh issue list --label $$l --json number,title -q '.[] | "  #\(.number) \(.title)"'; done
+
+# Worker image for Apple `container` micro-VMs (macOS 26+, Apple silicon). Then: VM=1 ./factory.sh specs/issue-2.md
+vm-image:
+	container build -t factory-worker -f .factory/vm/Containerfile .factory/vm
 
 # Remove the ../wt-* worktrees factory.sh created (branches are kept).
 clean-worktrees:

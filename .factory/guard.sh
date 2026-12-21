@@ -29,7 +29,7 @@ case "$tool" in
   Read | Edit | Write | MultiEdit | NotebookEdit)
     [[ $path =~ (^|/)\.env ]] && block "secret file: $path"
     if [[ $tool != Read ]]; then
-      [[ $path =~ (^|/)(\.github|migrations)/ ]] && block "protected path: $path"
+      [[ $path =~ (^|/)(\.github|\.factory|\.claude|migrations)/ ]] && block "protected path: $path"
       [[ $locked == 1 && $path =~ (^|/)tests/ ]] && block "tests are locked during the build phase: $path"
     fi
     ;;

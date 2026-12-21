@@ -1,5 +1,5 @@
 name: Factory request
-description: Ask the software factory to build something. A maintainer triages it and adds the `factory` label when it is spec-ready; a developer then runs it on the local line.
+description: Ask the software factory to build something. A maintainer triages it; once its spec and tests are approved it gets `factory:ready` and any runner (local or cloud) can claim it.
 title: "[factory] "
 labels: ["needs-triage"]
 body:

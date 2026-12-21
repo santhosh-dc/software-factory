@@ -23,6 +23,8 @@ check 0 0 '{"tool_name":"Edit","tool_input":{"file_path":"/repo/tests/test_short
 check 0 1 '{"tool_name":"Edit","tool_input":{"file_path":"/repo/app/main.py"}}'
 check 0 1 '{"tool_name":"Bash","tool_input":{"command":"make test"}}'
 check 0 0 '{"tool_name":"Bash","tool_input":{"command":"git push origin factory/001"}}'
+check 2 0 '{"tool_name":"Write","tool_input":{"file_path":"/repo/.factory/guard.sh"}}'
+check 2 0 '{"tool_name":"Edit","tool_input":{"file_path":"/repo/.claude/settings.json"}}'
 
 rm -rf "$FACTORY_LOG_DIR"
 exit $fail

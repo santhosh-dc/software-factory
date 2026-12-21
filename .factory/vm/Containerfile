@@ -1,0 +1,13 @@
+# Worker image for Apple `container` (one lightweight VM per run): make vm-image, then VM=1 ./factory.sh
+# Inside: only the worktree and the logs folder are mounted. No ~/.ssh, no gh token, no .env.
+# The host pushes after `make prove` passes; the VM never holds git credentials.
+FROM python:3.12-slim
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      ca-certificates curl git jq make bubblewrap socat && rm -rf /var/lib/apt/lists/*
+COPY --from=ghcr.io/astral-sh/uv:latest /uv /usr/local/bin/uv
+RUN useradd -m agent
+USER agent
+RUN curl -fsSL https://claude.ai/install.sh | bash
+ENV PATH=/home/agent/.local/bin:$PATH \
+    UV_PROJECT_ENVIRONMENT=/home/agent/venv
+WORKDIR /work
