@@ -1,3 +1,4 @@
+# CI is the test gate only. No agents run here: in this demo every agent runs on the local machine.
 name: ci
 on:
   pull_request:
