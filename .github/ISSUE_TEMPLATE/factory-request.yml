@@ -1,0 +1,37 @@
+name: Factory request
+description: Ask the software factory to build something. A maintainer triages it and adds the `factory` label when it is spec-ready.
+title: "[factory] "
+labels: ["needs-triage"]
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+      description: The user-visible outcome and why it matters, in one or two sentences.
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Context
+      description: Files, endpoints or patterns involved. Links to designs or logs.
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance (each line becomes a test)
+      description: "Given ..., when ..., then ..."
+      placeholder: |
+        - [ ] Given ..., when ..., then ...
+    validations:
+      required: true
+  - type: textarea
+    id: out-of-scope
+    attributes:
+      label: Out of scope
+      description: What not to build.
+  - type: checkboxes
+    id: risk
+    attributes:
+      label: Risk check (a human must review these before labelling)
+      options:
+        - label: Touches auth, payments, personal data, migrations or infrastructure

@@ -1,0 +1,50 @@
+# Cloud line. Two entry points, one build:
+#  - GitHub: a maintainer labels an issue "factory" (only triage access or higher can label: that is the gate).
+#  - Jira: an Automation rule sends a repository_dispatch (see README, "Jira as the entry point").
+# Simpler alternatives for GitHub-only teams: the Claude GitHub app (@claude in an issue) or Claude Code on the web.
+name: factory
+on:
+  issues:
+    types: [labeled]
+  repository_dispatch:
+    types: [factory]
+jobs:
+  build:
+    if: github.event_name == 'repository_dispatch' || github.event.label.name == 'factory'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+    env:
+      # Untrusted text: always pass it via env (no shell injection) and keep secrets minimal.
+      SPEC: ${{ github.event.issue.body || github.event.client_payload.spec }}
+      REF: ${{ github.event.issue.number && format('issue-{0}', github.event.issue.number) || github.event.client_payload.key }}
+      TITLE: ${{ github.event.issue.title || github.event.client_payload.summary }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync && npm install -g @anthropic-ai/claude-code
+      - run: |
+          claude -p "Implement this request. Follow AGENTS.md. Write the tests first. Update HANDOFF.md.
+
+          $SPEC" --permission-mode acceptEdits --max-turns 40
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          # Subscription instead of an API key: run `claude setup-token` and set CLAUDE_CODE_OAUTH_TOKEN.
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+      - run: make lint && make test
+      - id: pr
+        uses: peter-evans/create-pull-request@v7
+        with:
+          branch: factory/${{ env.REF }}
+          title: "factory(${{ env.REF }}): ${{ env.TITLE }}"
+          body: |
+            ${{ github.event.issue.number && format('Closes #{0}.', github.event.issue.number) || format('Jira: {0}', github.event.client_payload.key) }}
+            Built by the factory. Human checkpoint: review the tests first, then the code.
+      # Report back where the human asked. (Jira: the branch name carries the key, so Jira's GitHub integration links the PR.)
+      - if: github.event_name == 'issues' && steps.pr.outputs.pull-request-url
+        run: gh issue comment ${{ github.event.issue.number }} --body "PR ready for review: ${{ steps.pr.outputs.pull-request-url }}"
+        env:
+          GH_TOKEN: ${{ github.token }}

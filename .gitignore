@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+logs/
+.env
+.env.*
+.claude/settings.local.json
+
+# The harness must be versioned, even if a global gitignore skips these files.
+!.claude/
+!.claude/settings.json
+!CLAUDE.md
+!AGENTS.md
