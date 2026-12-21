@@ -6,6 +6,8 @@ set -euo pipefail
 
 MAX=${MAX:-2}        # your review is the bottleneck
 TURNS=${TURNS:-40}   # stops a confused worker from looping
+# The allowlist is passed on the command line because each new worktree is an untrusted
+# workspace, and Claude Code ignores .claude/settings.json "allow" rules there. Hooks still run.
 root=$PWD
 export FACTORY_LOG_DIR="$root/logs" FACTORY_LOCK_TESTS=1
 mkdir -p logs
@@ -25,6 +27,7 @@ for spec in "${specs[@]}"; do
 
 $(cat "$root/$spec")" \
         --permission-mode acceptEdits --max-turns "$TURNS" --output-format json \
+        --allowedTools "Bash(make test)" "Bash(make lint)" "Bash(uv run pytest:*)" "Bash(git diff:*)" \
         >"$root/logs/$id.json" 2>"$root/logs/$id.err"
   ) &
   echo "started $id in ../wt-$id"
